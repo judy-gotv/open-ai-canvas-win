@@ -18,10 +18,12 @@ COPY upstream/assets /app/assets
 COPY upstream/web ./
 # 前端有文件 import 后端目录的 JSON（如 platform-knowledge.ts → backend/internal/ecommerceagent/，
 # skin.ts → backend/internal/app/appearance_theme_packs.json，
-# model-capabilities.ts → backend/internal/app/video_model_presets.json），需一并拷入否则 vite 报 UNRESOLVED_IMPORT
+# model-capabilities.ts → backend/internal/app/video_model_presets.json，
+# agent-page-context.ts → backend/internal/app/agent_workspace_pages.json），需一并拷入否则 vite 报 UNRESOLVED_IMPORT
 COPY upstream/backend/internal/ecommerceagent/platform_knowledge.json /app/backend/internal/ecommerceagent/platform_knowledge.json
 COPY upstream/backend/internal/app/appearance_theme_packs.json /app/backend/internal/app/appearance_theme_packs.json
 COPY upstream/backend/internal/app/video_model_presets.json /app/backend/internal/app/video_model_presets.json
+COPY upstream/backend/internal/app/agent_workspace_pages.json /app/backend/internal/app/agent_workspace_pages.json
 ARG BUILD_VERSION
 ARG BUILD_COMMIT=unknown
 ARG BUILD_TIME=unknown
