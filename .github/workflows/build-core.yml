@@ -113,8 +113,17 @@ jobs:
       - name: 下载 node / ffmpeg 便携版
         run: |
           New-Item -ItemType Directory -Force dl | Out-Null
-          curl.exe -L --retry 3 -o dl\node.zip "https://nodejs.org/dist/v$env:NODE_VERSION/node-v$env:NODE_VERSION-win-x64.zip"
-          curl.exe -L --retry 3 -o dl\ffmpeg.zip $env:FFMPEG_URL
+          curl.exe --fail -L --retry 3 --retry-all-errors --retry-max-time 300 --connect-timeout 30 -o dl\node.zip "https://nodejs.org/dist/v$env:NODE_VERSION/node-v$env:NODE_VERSION-win-x64.zip"
+          curl.exe --fail -L --retry 3 --retry-all-errors --retry-max-time 300 --connect-timeout 30 -o dl\ffmpeg.zip $env:FFMPEG_URL
+          # 校验 zip 完整：2026-12-11 run #78 里 gyan.dev 连回 429（Retry-After: 600），旧命令无 --fail，
+          # curl 把 2967 字节错误页存成 dl\ffmpeg.zip 仍返回 0，第 13 步"成功"，第 14 步 Expand-Archive 才报空错；
+          # --fail 让 HTTP 错误直接失败，--retry-max-time 300 避免 Retry-After 600 拖满 30 分钟
+          foreach ($z in 'dl\node.zip','dl\ffmpeg.zip') {
+            $f = Get-Item $z
+            if ($f.Length -lt 10MB) { throw "$z 只有 $($f.Length) 字节，疑似下载失败" }
+            $a = [System.IO.Compression.ZipFile]::OpenRead($f.FullName)
+            try { if ($a.Entries.Count -eq 0) { throw "$z 无有效条目" } } finally { $a.Dispose() }
+          }
 
       - name: 组装便携包
         run: |
