@@ -108,7 +108,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add upstream-state/last-built-sha.txt
           git commit -m "自动更新：已构建上游 ${{ needs.check.outputs.upstream_sha }}（${{ needs.check.outputs.next_tag }}）" || echo "无变更可提交"
-          git push
+          # record 与 trigger-docker 并行推送同一分支，输掉竞态时 rebase 后重试（run #79 因此失败）
+          pushed=0
+          for i in 1 2 3; do if git push; then pushed=1; break; fi; git pull --rebase origin main; done
+          [ "$pushed" = 1 ]
 
   trigger-docker:
     needs: [check, build]
@@ -134,7 +137,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add upstream-state/last-docker-sha.txt
           git commit -m "自动更新：Docker 已触发基于上游 $UPSTREAM_SHA 的重建" || echo "无变更可提交"
-          git push || echo "推送状态文件失败（不影响已触发的构建）"
+          pushed=0
+          for i in 1 2 3; do if git push; then pushed=1; break; fi; git pull --rebase origin main; done
+          [ "$pushed" = 1 ] || echo "推送状态文件失败（不影响已触发的构建）"
 
   notify-failure:
     needs: [check, build]
